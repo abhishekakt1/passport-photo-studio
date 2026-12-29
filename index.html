@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Passport Photo Studio</title>
+<meta name="color-scheme" content="light dark">
+<style>
+:root{
+  --bg:#f4f5f8;--panel:#ffffff;--ink:#111827;--mut:#6b7280;--line:#e6e8ee;--acc:#4f46e5;--acc-ink:#fff;--acc-soft:#eef0ff;
+  --stage:#e9ebf0;--ok:#16a34a;--bad:#dc2626;--warn:#d97706;--shadow:0 1px 2px rgba(16,24,40,.06),0 4px 16px rgba(16,24,40,.06);
+  --r:14px;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0e1014;--panel:#161920;--ink:#e7e9ee;--mut:#9aa1ad;--line:#262a33;--acc:#8b8cf8;--acc-ink:#0e1014;--acc-soft:#1f2140;
+  --stage:#0a0c10;--shadow:0 1px 2px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.35);
+}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:14px/1.45 Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);display:grid;grid-template-rows:56px 1fr;overflow:hidden}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,select{font:inherit;color:inherit}
+[hidden]{display:none!important}
+
+/* top bar */
+.top{display:flex;align-items:center;gap:14px;padding:0 18px;background:var(--panel);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:650;font-size:15px}
+.logo{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--acc),#a855f7);display:grid;place-items:center;color:#fff}
+.logo svg{width:16px;height:16px}
+.top .sp{flex:1}
+.privacy{font-size:12px;color:var(--mut);display:flex;align-items:center;gap:6px}
+.privacy svg{width:14px;height:14px}
+.seg{display:inline-flex;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px}
+.seg button{padding:4px 10px;border-radius:7px;font-size:12px;color:var(--mut)}
+.seg button.on{background:var(--panel);color:var(--ink);box-shadow:var(--shadow)}
+
+/* layout */
+.app{display:grid;grid-template-columns:330px 1fr 380px;min-height:0}
+.side{background:var(--panel);min-height:0;display:flex;flex-direction:column}
+.left{border-right:1px solid var(--line)}
+.right{border-left:1px solid var(--line);padding:16px;gap:12px}
+@media(max-width:1180px){body{overflow:auto;grid-template-rows:56px auto}.app{grid-template-columns:310px 1fr}.right{grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}.stage{min-height:70vh}.side{min-height:auto}.sheetBox{height:70vh}}
+@media(max-width:760px){.app{grid-template-columns:1fr}.stage{position:sticky;top:0;z-index:3;min-height:52vh}.privacy{display:none}}
+
+/* tabs */
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);padding:10px;gap:4px;border-bottom:1px solid var(--line)}
+.tab{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border-radius:10px;font-size:12px;color:var(--mut);position:relative}
+.tab:hover{background:var(--bg)}
+.tab.on{background:var(--acc-soft);color:var(--acc);font-weight:600}
+.dot{position:absolute;top:6px;right:16px;width:7px;height:7px;border-radius:50%;display:none}
+.dot.ok{display:block;background:var(--ok)}.dot.bad{display:block;background:var(--bad)}
+.panes{flex:1;overflow-y:auto;padding:16px}
+.pane h3{margin:0 0 4px;font-size:15px}
+.pane .sub{margin:0 0 14px;color:var(--mut);font-size:12.5px}
+.muted{color:var(--mut);font-size:13px}
+
+/* controls */
+.field{margin-bottom:14px}
+.field>label,.lbl{display:block;font-size:12px;font-weight:600;color:var(--mut);margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em}
+.select,.num{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--panel);outline:none}
+.select:focus,.num:focus{border-color:var(--acc)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-weight:550;font-size:13px}
+.btn:hover:not(:disabled){border-color:var(--acc);color:var(--acc)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.btn.pri:hover:not(:disabled){filter:brightness(1.08);color:var(--acc-ink)}
+.btn.block{width:100%;padding:12px}
+.btn.busy{pointer-events:none;opacity:.7}
+.btn.sm{padding:6px 10px;font-size:12px}
+.row{display:flex;gap:8px;align-items:center}
+
+.sl{margin-bottom:12px}
+.slh{display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px}
+.slh span:last-child{color:var(--mut);font-variant-numeric:tabular-nums}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:4px;background:var(--line);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--panel);border:2px solid var(--acc);cursor:pointer}
+input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:var(--panel);border:2px solid var(--acc);cursor:pointer}
+
+.switch{display:flex;align-items:center;justify-content:space-between;padding:12px;border:1px solid var(--line);border-radius:12px;margin-bottom:14px;cursor:pointer}
+.switch input{display:none}
+.switch .knob{width:38px;height:22px;border-radius:22px;background:var(--line);position:relative;transition:.2s}
+.switch .knob::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.2s}
+.switch input:checked+.knob{background:var(--acc)}
+.switch input:checked+.knob::after{left:19px}
+.check{display:flex;align-items:center;gap:8px;font-size:13px;margin:6px 0;cursor:pointer}
+.check input{accent-color:var(--acc);width:15px;height:15px}
+
+details.acc{border:1px solid var(--line);border-radius:12px;margin-bottom:12px}
+details.acc>summary{list-style:none;cursor:pointer;padding:11px 12px;font-weight:600;font-size:13px;display:flex;justify-content:space-between;align-items:center}
+details.acc>summary::-webkit-details-marker{display:none}
+details.acc>summary::after{content:"";width:7px;height:7px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);transition:.2s;margin-right:4px}
+details.acc[open]>summary::after{transform:rotate(-135deg)}
+details.acc>.in{padding:4px 12px 12px}
+
+/* photo list */
+.drop{border:1.5px dashed var(--line);border-radius:12px;padding:18px;text-align:center;color:var(--mut);cursor:pointer;transition:.15s;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px}
+.drop:hover,.drop.over{border-color:var(--acc);color:var(--acc);background:var(--acc-soft)}
+.plist{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.plist li{display:flex;align-items:center;gap:10px;padding:8px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
+.plist li.on{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-soft)}
+.plist canvas{width:34px;border-radius:5px;flex:0 0 auto}
+.plist .nm{flex:1;min-width:0}
+.plist .nm b{display:block;font-weight:550;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plist .nm small{color:var(--mut);font-size:11.5px}
+.step{display:flex;align-items:center;border:1px solid var(--line);border-radius:8px}
+.step button{width:24px;height:26px;color:var(--mut)}
+.step button:hover{color:var(--acc)}
+.step span{min-width:18px;text-align:center;font-size:13px;font-variant-numeric:tabular-nums}
+.x{color:var(--mut);padding:4px;border-radius:6px}.x:hover{color:var(--bad);background:var(--bg)}
+.x svg{width:15px;height:15px}
+
+/* checks */
+.checks{list-style:none;padding:0;margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.checks li{display:grid;grid-template-columns:20px 1fr auto;gap:8px;align-items:start;padding:10px 12px;border-top:1px solid var(--line);font-size:13px}
+.checks li:first-child{border-top:0}
+.checks .ic{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:11px;color:#fff;margin-top:1px}
+.checks .ok .ic{background:var(--ok)}.checks .bad .ic{background:var(--bad)}
+.checks small{display:block;color:var(--mut);font-size:11.5px}
+.checks .v{font-variant-numeric:tabular-nums;color:var(--mut);font-size:12.5px;text-align:right}
+.verdict{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;margin:14px 0 10px;font-weight:600;font-size:13px}
+.verdict.ok{background:color-mix(in srgb,var(--ok) 12%,transparent);color:var(--ok)}
+.verdict.bad{background:color-mix(in srgb,var(--bad) 12%,transparent);color:var(--bad)}
+.src{font-size:11.5px;color:var(--mut);margin:8px 0 0}
+.bad{color:var(--bad)}.warn{color:var(--warn);font-size:12.5px;margin:0}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.tip{font-size:12px;color:var(--mut);background:var(--bg);border-radius:10px;padding:10px 12px;margin-top:14px;line-height:1.6}
+kbd{font:11px ui-monospace,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--panel)}
+
+/* presets */
+.presets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.pre{display:flex;flex-direction:column;align-items:stretch;gap:5px;padding:5px;border-radius:11px;border:1px solid transparent;text-align:center}
+.pre:hover{background:var(--bg)}
+.pre.on{border-color:var(--acc);background:var(--acc-soft)}
+.pre canvas{width:100%;border-radius:7px;background:var(--bg)}
+.pre b{font-size:11.5px;font-weight:600;line-height:1.2}
+.pre small{font-size:10.5px;color:var(--mut);line-height:1.2}
+
+/* swatches */
+.sw{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.sw button{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);box-shadow:inset 0 0 0 2px var(--panel)}
+.sw button.on{outline:2px solid var(--acc);outline-offset:2px}
+.sw input[type=color]{width:30px;height:30px;border:1px solid var(--line);border-radius:50%;padding:0;background:none;cursor:pointer;overflow:hidden}
+.sw input[type=color]::-webkit-color-swatch-wrapper{padding:0}.sw input[type=color]::-webkit-color-swatch{border:0;border-radius:50%}
+
+/* stage */
+.stage{position:relative;background:var(--stage);display:flex;flex-direction:column;min-height:0;min-width:0}
+.stageBox{flex:1;display:grid;place-items:center;min-height:0;overflow:hidden;
+  background-image:radial-gradient(color-mix(in srgb,var(--mut) 22%,transparent) 1px,transparent 1px);background-size:18px 18px}
+#editor{touch-action:none;cursor:grab;border-radius:4px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+#editor:active{cursor:grabbing}
+.empty{position:absolute;inset:0;display:grid;place-items:center;z-index:2}
+.empty .card{background:var(--panel);border:1.5px dashed var(--line);border-radius:20px;padding:44px 52px;text-align:center;cursor:pointer;box-shadow:var(--shadow);max-width:420px;transition:.15s}
+.empty .card:hover,.empty.over .card{border-color:var(--acc)}
+.empty .big{width:56px;height:56px;border-radius:16px;background:var(--acc-soft);color:var(--acc);display:grid;place-items:center;margin:0 auto 14px}
+.empty .big svg{width:26px;height:26px}
+.empty h2{margin:0 0 6px;font-size:18px}
+.empty p{margin:0;color:var(--mut);font-size:13px}
+.tools{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:5px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);z-index:2}
+.tools button{display:flex;align-items:center;gap:6px;padding:7px 10px;border-radius:9px;font-size:12.5px;color:var(--mut)}
+.tools button:hover{background:var(--bg);color:var(--ink)}
+.tools button.on{color:var(--acc);background:var(--acc-soft)}
+.tools .sep{width:1px;height:20px;background:var(--line);margin:0 4px}
+.tools .ro{font-size:12px;color:var(--mut);padding:0 8px;font-variant-numeric:tabular-nums;min-width:86px;text-align:center}
+
+/* right */
+.sideHead{display:flex;align-items:center;justify-content:space-between}
+.sideHead h3{margin:0;font-size:15px}
+.chip{font-size:12px;color:var(--mut);background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:3px 10px}
+.sheetBox{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:var(--stage);border-radius:var(--r);padding:14px}
+#sheet{max-width:100%;max-height:100%;width:auto;height:auto;background:#fff;box-shadow:0 6px 24px rgba(0,0,0,.18);border-radius:2px}
+.actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.actions .pri{grid-column:1/-1;padding:12px}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><div class="logo"><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="3.5"/><path d="M5 20c1.4-3.6 4-5.5 7-5.5s5.6 1.9 7 5.5"/></svg></div>Passport Photo Studio</div>
+  <div class="sp"></div>
+  <span class="privacy"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Private: photos never leave your device</span>
+  <div class="seg" id="units"><button data-u="mm" class="on">mm</button><button data-u="cm">cm</button><button data-u="in">in</button></div>
+</header>
+
+<div class="app">
+<!-- LEFT -->
+<aside class="side left">
+  <nav class="tabs">
+    <button class="tab on" data-tab="photo"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="12" cy="12" r="3.5"/></svg>Photos</button>
+    <button class="tab" data-tab="fit"><span class="dot" id="fitDot"></span><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Fit</button>
+    <button class="tab" data-tab="look"><svg viewBox="0 0 24 24"><path d="M4 6h9M19 6h1M4 12h3M13 12h7M4 18h11M20 18h0"/><circle cx="16" cy="6" r="2.2"/><circle cx="10" cy="12" r="2.2"/><circle cx="18" cy="18" r="2.2"/></svg>Look</button>
+    <button class="tab" data-tab="bg"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg>Background</button>
+  </nav>
+  <div class="panes">
+    <section class="pane" id="pane-photo">
+      <h3>Photos</h3><p class="sub">Add one or more people. Set how many rows each gets under Layout settings.</p>
+      <div class="drop" id="drop"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg><span>Click or drop photos</span>
+        <input type="file" id="file" accept="image/*" multiple hidden></div>
+      <ul class="plist" id="plist"></ul>
+    </section>
+
+    <section class="pane" id="pane-fit" hidden>
+      <h3>Fit to passport rules</h3><p class="sub">Pick the document. Auto-fit sizes and centres the head for you.</p>
+      <div class="field"><label>Document</label>
+        <select class="select" id="preset">
+          <option value="35,45,in">🇮🇳 India passport · 35×45 mm</option>
+          <option value="35,45,uk">🇬🇧 UK passport · 35×45 mm</option>
+          <option value="35,45,eu">🇪🇺 EU / Schengen · 35×45 mm</option>
+          <option value="51,51,us">🇺🇸 US passport · 2×2 in</option>
+          <option value="33,48,cn">🇨🇳 China passport / visa · 33×48 mm</option>
+          <option value="custom">Custom size…</option>
+        </select></div>
+      <div class="grid2 field" id="customRow" hidden>
+        <div><label>Width (<span class="u">mm</span>)</label><input class="num" type="number" id="pw" value="35" step="0.5"></div>
+        <div><label>Height (<span class="u">mm</span>)</label><input class="num" type="number" id="ph" value="45" step="0.5"></div>
+      </div>
+      <button class="btn pri block" id="autoFit" disabled><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>Auto-fit to spec</button>
+      <div id="checkOut"></div>
+      <div class="tip"><b>Mouse:</b> drag to move · scroll to zoom · <kbd>Shift</kbd>+scroll to rotate · double-click to reset<br><b>Keys:</b> arrows nudge · <kbd>[</kbd> <kbd>]</kbd> rotate · <kbd>+</kbd> <kbd>−</kbd> zoom</div>
+    </section>
+
+    <section class="pane" id="pane-look" hidden>
+      <h3>Print look</h3><p class="sub">Prints come out darker and flatter than screens. Pick a preset for your printer.</p>
+      <div class="presets" id="presets"></div>
+      <details class="acc"><summary>Fine-tune</summary><div class="in" id="fine">
+      </div><div class="in" style="padding-top:0">
+        <label class="check"><input type="checkbox" id="gray"> Black &amp; white</label>
+        <div class="row" style="margin-top:10px"><button class="btn sm" id="resetAdj">Reset</button></div>
+      </div></details>
+      <button class="btn block" id="applyAll">Apply this look &amp; background to all photos</button>
+    </section>
+
+    <section class="pane" id="pane-bg" hidden>
+      <h3>Background</h3><p class="sub">Replace the background with a plain colour. Most passports need white.</p>
+      <label class="switch"><span><b>Replace background</b><br><small class="muted" id="bgStatus">Off</small></span><input type="checkbox" id="bgOn"><span class="knob"></span></label>
+      <span class="lbl">Colour</span>
+      <div class="sw" id="sw">
+        <button data-c="#ffffff" style="background:#ffffff" title="White"></button>
+        <button data-c="#f2f2f2" style="background:#f2f2f2" title="Off-white"></button>
+        <button data-c="#dbe9f7" style="background:#dbe9f7" title="Light blue"></button>
+        <button data-c="#4a90d9" style="background:#4a90d9" title="Blue"></button>
+        <button data-c="#c8102e" style="background:#c8102e" title="Red"></button>
+        <input type="color" id="bgColor" value="#ffffff" title="Custom colour">
+      </div>
+      <details class="acc"><summary>Edge refinement</summary><div class="in">
+        <div class="sl"><div class="slh"><span>Sensitivity</span><span id="thV">50</span></div><input type="range" id="th" min="10" max="90" value="50"></div>
+        <div class="sl"><div class="slh"><span>Softness</span><span id="feV">12</span></div><input type="range" id="fe" min="0" max="40" value="12"></div>
+      </div></details>
+    </section>
+  </div>
+</aside>
+
+<!-- CENTRE -->
+<main class="stage" id="stage">
+  <div class="stageBox" id="stageBox"><canvas id="editor"></canvas></div>
+  <div class="empty" id="empty"><div class="card" id="emptyCard">
+    <div class="big"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg></div>
+    <h2>Drop a photo to start</h2><p>or click to choose. A plain wall and even light give the best result.</p>
+  </div></div>
+  <div class="tools" id="tools" hidden>
+    <button id="tFit" title="Reset position (double-click)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <button id="tCenter" title="Centre at current zoom"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Centre</button>
+    <button id="tRotL" title="Rotate left 0.5° (Shift: 5°)"><svg viewBox="0 0 24 24"><path d="M4 4v6h6"/><path d="M4.5 10A8 8 0 1 1 6 17"/></svg></button>
+    <button id="tRotR" title="Rotate right 0.5° (Shift: 5°)"><svg viewBox="0 0 24 24"><path d="M20 4v6h-6"/><path d="M19.5 10A8 8 0 1 0 18 17"/></svg></button>
+    <button id="tFlip" title="Flip"><svg viewBox="0 0 24 24"><path d="M12 3v18M8 7l-4 5 4 5M16 7l4 5-4 5"/></svg></button>
+    <button id="tCompare" title="Hold to see original"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v16"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/></svg>Hold</button>
+    <button id="tGuides" class="on" title="Guides"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 4v16M4 12h16"/></svg></button>
+    <span class="sep"></span><span class="ro" id="readout"></span>
+  </div>
+</main>
+
+<!-- RIGHT -->
+<aside class="side right">
+  <div class="sideHead"><h3>A4 print sheet</h3><span class="chip" id="summary">–</span></div>
+  <div class="sheetBox"><canvas id="sheet"></canvas></div>
+  <p class="warn" id="sheetWarn"></p>
+  <details class="acc" style="margin:0" open><summary>Layout settings</summary><div class="in">
+    <span class="lbl">Rows per photo</span>
+    <ul class="plist" id="rowsList" style="margin:0 0 12px"><li class="muted" style="cursor:default">Add a photo first</li></ul>
+    <div class="grid2 field">
+      <div><label>Gap (<span class="u">mm</span>)</label><input class="num" type="number" id="gap" min="0" value="2" step="0.5"></div>
+      <div><label>Top margin (<span class="u">mm</span>)</label><input class="num" type="number" id="margin" min="0" value="5" step="0.5"></div>
+    </div>
+    <label class="check"><input type="checkbox" id="border" checked> Thin border around photos</label>
+    <label class="check"><input type="checkbox" id="cut"> Cut marks</label>
+    <div class="row" style="margin-top:10px"><button class="btn sm" id="full">Fill sheet with selected</button><button class="btn sm" id="split">Share rows equally</button></div>
+  </div></details>
+  <div class="actions">
+    <button class="btn pri" id="print" disabled title="In the print dialog: A4, scale 100% (Actual size), margins None, quality Photo/Best"><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z"/></svg>Print sheet</button>
+    <button class="btn" id="pdf" disabled><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>PDF</button>
+    <button class="btn" id="jpg" disabled><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>JPG</button>
+    <button class="btn" id="single" disabled title="Download the selected photo only"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Photo</button>
+  </div>
+</aside>
+</div>
+
+<script type="module">
+const $=id=>document.getElementById(id);
+const DPI=300,MM=DPI/25.4,A4W=Math.round(210*MM),A4H=Math.round(297*MM);
+const ADJ=['bri','con','sat','war','sha','hi','nr','sh'];
+const ADJ_LABEL={bri:'Brightness',con:'Contrast',sat:'Saturation',war:'Warmth',sha:'Shadows',hi:'Highlight recovery',nr:'Noise reduction',sh:'Sharpen'};
+const ADJ_RANGE={bri:[-100,100],con:[-100,100],sat:[-100,100],war:[-100,100],sha:[0,100],hi:[0,100],nr:[0,100],sh:[0,100]};
+const ZERO={bri:0,con:0,sat:0,war:0,sha:0,hi:0,nr:0,sh:0,gray:false};
+// Prints come out darker/flatter than screens; colour lasers instead print punchier with harsh highlights.
+const PRESETS=[
+  {id:'orig',name:'Original',d:'No changes',a:{}},
+  {id:'print',name:'Print Ready',d:'All-round',a:{bri:10,con:8,sat:6,sha:20,sh:25}},
+  {id:'claser',name:'Colour Laser HQ',d:'Softer, natural',a:{bri:5,con:-10,sat:-10,war:3,sha:35,hi:45,nr:12,sh:18}},
+  {id:'inkjet',name:'Home Inkjet',d:'Offsets dark ink',a:{bri:18,con:6,sat:4,sha:35,sh:20}},
+  {id:'lab',name:'Photo Lab',d:'Glossy, calibrated',a:{bri:4,con:5,sat:3,sh:20}},
+  {id:'matte',name:'Matte Paper',d:'Restores punch',a:{bri:8,con:14,sat:10,sha:15,sh:30}},
+  {id:'skin',name:'Natural Skin',d:'Smooth, warm',a:{bri:8,con:4,sat:-4,war:6,sha:20,nr:35,sh:10}},
+  {id:'crisp',name:'Crisp Detail',d:'Sharper features',a:{bri:6,con:10,sh:55,nr:10}},
+  {id:'bw',name:'Clean B&W',d:'Mono printers',a:{bri:10,con:15,sha:25,sh:30,gray:true}},
+];
+// Sources (checked Dec 2026): travel.state.gov, gov.uk, visaforchina.cn, EU Visa Code Annex VI / ICAO 9303.
+const SPECS={
+  us:{name:'US passport',head:[25,35],eye:[28.6,35.2],src:'travel.state.gov'},
+  uk:{name:'UK passport',head:[29,34],src:'gov.uk'},
+  eu:{name:'EU / Schengen',head:[32,36],src:'EU Visa Code (70–80% of height)'},
+  in:{name:'India passport',head:[32,36],src:'ICAO 35×45 standard (Passport Seva gives no mm range)'},
+  cn:{name:'China passport / visa',head:[28,33],width:[15,22],src:'visaforchina.cn'},
+};
+
+const photos=[];let cur=-1;const P=()=>photos[cur];
+const ed=$('editor'),ex=ed.getContext('2d');
+const sheet=$('sheet'),sx=sheet.getContext('2d');sheet.width=A4W;sheet.height=A4H;
+let showGuides=true,comparing=false;
+
+// ---------- units (all maths in mm) ----------
+const UF={mm:1,cm:10,in:25.4},USTEP={mm:0.5,cm:0.05,in:0.02},UDEC={mm:1,cm:2,in:3};
+let unit='mm';
+const mmv=id=>(+$(id).value||0)*UF[unit];
+const setmm=(id,mm)=>{$(id).value=+(mm/UF[unit]).toFixed(UDEC[unit]);};
+const pw=()=>mmv('pw')||35,ph=()=>mmv('ph')||45;
+function fmt(mm){if(unit==='cm')return (mm/10).toFixed(2)+' cm';if(unit==='in')return (mm/25.4).toFixed(2)+' in';return (+mm).toFixed(1)+' mm';}
+const rng=a=>`${fmt(a[0])}–${fmt(a[1])}`;
+document.querySelectorAll('#units button').forEach(b=>b.onclick=()=>{
+  const ids=['pw','ph','gap','margin'],vals=ids.map(mmv);unit=b.dataset.u;
+  ids.forEach((id,i)=>{setmm(id,vals[i]);$(id).step=USTEP[unit];});
+  document.querySelectorAll('.u').forEach(s=>s.textContent=unit);
+  document.querySelectorAll('#units button').forEach(x=>x.classList.toggle('on',x===b));update();});
+
+// ---------- tabs ----------
+function showTab(n){document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.tab===n));
+  document.querySelectorAll('.pane').forEach(p=>p.hidden=p.id!=='pane-'+n);if(n==='look')refreshPresetThumbs();}
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>showTab(t.dataset.tab));
+
+// ---------- editor sizing ----------
+function sizeEditor(){const W=600;ed.width=W;ed.height=Math.round(W*ph()/pw());fitEditorCss();}
+function fitEditorCss(){const b=$('stageBox').getBoundingClientRect();
+  const s=Math.max(0.05,Math.min((b.width-48)/ed.width,(b.height-110)/ed.height));
+  ed.style.width=ed.width*s+'px';ed.style.height=ed.height*s+'px';}
+new ResizeObserver(fitEditorCss).observe($('stageBox'));
+
+// ---------- photos ----------
+const pick=()=>$('file').click();
+$('drop').onclick=pick;$('emptyCard').onclick=pick;
+$('file').onchange=e=>{addFiles(e.target.files);e.target.value='';};
+function wireDrop(el,cls){el.addEventListener('dragover',e=>{e.preventDefault();cls.classList.add('over')});
+  el.addEventListener('dragleave',()=>cls.classList.remove('over'));
+  el.addEventListener('drop',e=>{e.preventDefault();cls.classList.remove('over');addFiles(e.dataTransfer.files);});}
+wireDrop($('drop'),$('drop'));wireDrop($('stage'),$('empty'));
+function addFiles(fs){[...fs].filter(f=>f.type.startsWith('image/')).forEach(load);}
+function load(f){const i=new Image();i.onload=()=>{
+  const p={name:f.name,img:i,bgImg:null,mask:null,bgOn:false,bgColor:'#ffffff',th:50,fe:12,
+    zoom:1,fitZ:1,rot:0,ox:0,oy:0,flip:false,adj:{...ZERO},preset:'orig',rows:0,face:null,faceP:null};
+  fitP(p);photos.push(p);splitEven();select(photos.length-1);setEnabled();detect(p);
+  if(photos.length===1)showTab('fit');};i.src=URL.createObjectURL(f);}
+function fitP(p){p.fitZ=p.zoom=Math.max(ed.width/p.img.width,ed.height/p.img.height);p.ox=p.oy=p.rot=0;}
+function setEnabled(){const has=photos.length>0;['print','pdf','jpg','single','autoFit'].forEach(b=>$(b).disabled=!has);
+  $('empty').hidden=has;$('tools').hidden=!has;}
+function syncAdj(){const p=P();ADJ.forEach(k=>{$(k).value=p?p.adj[k]:0;$(k+'V').textContent=$(k).value;});$('gray').checked=p?p.adj.gray:false;markPreset();}
+function syncBg(){const p=P();$('bgOn').checked=!!p&&p.bgOn;$('bgColor').value=p?p.bgColor:'#ffffff';
+  $('th').value=p?p.th:50;$('fe').value=p?p.fe:12;$('thV').textContent=$('th').value;$('feV').textContent=$('fe').value;
+  document.querySelectorAll('#sw button').forEach(b=>b.classList.toggle('on',!!p&&b.dataset.c===p.bgColor));
+  $('bgStatus').textContent=!p||!p.bgOn?'Off':p.mask?'On, background replaced':'Working…';}
+function select(i){cur=i;syncAdj();syncBg();renderList();update();}
+function renderList(){const ul=$('plist');ul.innerHTML='';
+  photos.forEach((p,i)=>{const li=document.createElement('li');if(i===cur)li.className='on';
+    const th=document.createElement('canvas');th.width=68;th.height=Math.round(68*ph()/pw());
+    drawPhoto(th.getContext('2d'),th.width,th.height,p);adjust(th,p.adj);
+    const nm=document.createElement('div');nm.className='nm';nm.innerHTML=`<b></b><small>${p.rows} row${p.rows===1?'':'s'} on sheet</small>`;nm.querySelector('b').textContent=p.name;
+    const x=document.createElement('button');x.className='x';x.title='Remove';x.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+    x.onclick=e=>{e.stopPropagation();photos.splice(i,1);setEnabled();
+      if(!photos.length){cur=-1;syncAdj();syncBg();renderList();update();return;}splitEven();select(Math.min(cur,photos.length-1));};
+    li.append(th,nm,x);li.onclick=()=>select(i);ul.append(li);});
+  renderRows();}
+function renderRows(){const ul=$('rowsList');ul.innerHTML='';
+  if(!photos.length){ul.innerHTML='<li class="muted" style="cursor:default">Add a photo first</li>';return;}
+  photos.forEach((p,i)=>{const li=document.createElement('li');if(i===cur)li.className='on';
+    const th=document.createElement('canvas');th.width=40;th.height=Math.round(40*ph()/pw());drawPhoto(th.getContext('2d'),th.width,th.height,p);adjust(th,p.adj);
+    th.style.width='24px';
+    const nm=document.createElement('div');nm.className='nm';nm.innerHTML='<b></b>';nm.querySelector('b').textContent=p.name;
+    const st=document.createElement('div');st.className='step';st.innerHTML='<button title="Fewer rows">−</button><span></span><button title="More rows">+</button>';
+    st.querySelector('span').textContent=p.rows;
+    const [mi,pl]=st.querySelectorAll('button');
+    mi.onclick=e=>{e.stopPropagation();p.rows=Math.max(0,p.rows-1);renderList();renderSheet();};
+    pl.onclick=e=>{e.stopPropagation();p.rows++;renderList();renderSheet();};
+    li.append(th,nm,st);li.onclick=()=>select(i);ul.append(li);});}
+
+// ---------- presets ----------
+PRESETS.forEach(pr=>{const b=document.createElement('button');b.className='pre';b.dataset.id=pr.id;
+  b.innerHTML=`<canvas data-id="${pr.id}"></canvas><b>${pr.name}</b><small>${pr.d}</small>`;
+  b.onclick=()=>{const p=P();if(!p)return;p.adj={...ZERO,...pr.a};p.preset=pr.id;syncAdj();update();};$('presets').append(b);});
+function markPreset(){const p=P();document.querySelectorAll('.pre').forEach(b=>b.classList.toggle('on',!!p&&p.preset===b.dataset.id));}
+function refreshPresetThumbs(){if($('pane-look').hidden)return;const p=P();
+  document.querySelectorAll('#presets canvas').forEach(c=>{const pr=PRESETS.find(x=>x.id===c.dataset.id);
+    c.width=96;c.height=Math.round(96*ph()/pw());const x=c.getContext('2d');
+    if(!p){x.fillStyle='rgba(128,128,128,.15)';x.fillRect(0,0,c.width,c.height);return;}
+    drawPhoto(x,c.width,c.height,p);adjust(c,{...ZERO,...pr.a});});}
+ADJ.forEach(k=>{const [a,b]=ADJ_RANGE[k];$('fine').insertAdjacentHTML('beforeend',
+  `<div class="sl"><div class="slh"><span>${ADJ_LABEL[k]}</span><span id="${k}V">0</span></div><input type="range" id="${k}" min="${a}" max="${b}" value="0"></div>`);});
+ADJ.forEach(k=>$(k).oninput=()=>{$(k+'V').textContent=$(k).value;const p=P();if(p){p.adj[k]=+$(k).value;p.preset=null;}update();});
+$('gray').oninput=()=>{const p=P();if(p){p.adj.gray=$('gray').checked;p.preset=null;}update();};
+$('resetAdj').onclick=()=>{const p=P();if(!p)return;p.adj={...ZERO};p.preset='orig';syncAdj();update();};
+$('applyAll').onclick=async()=>{const p=P();if(!p)return;
+  for(const q of photos){if(q===p)continue;q.adj={...p.adj};q.preset=p.preset;
+    const ch=q.bgOn!==p.bgOn||q.bgColor!==p.bgColor||q.th!==p.th||q.fe!==p.fe;
+    Object.assign(q,{bgOn:p.bgOn,bgColor:p.bgColor,th:p.th,fe:p.fe});if(ch&&q.bgOn)await applyBg(q);}
+  update();};
+
+// ---------- background removal (MediaPipe, on-device) ----------
+const MPV='0.10.14',MPCDN=`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MPV}`;
+let visionP=null;
+function vision(){ // prefers ./vendor (offline), falls back to CDN
+  if(!visionP)visionP=(async()=>{
+    let local=false;try{local=(await fetch('./vendor/vision_bundle.mjs',{method:'HEAD'})).ok;}catch(e){}
+    let mod;if(local){try{mod=await import('./vendor/vision_bundle.mjs');}catch(e){local=false;}}
+    if(!local)mod=await import(`${MPCDN}/vision_bundle.mjs`);
+    const fs=await mod.FilesetResolver.forVisionTasks(local?new URL('./vendor/wasm',location.href).href:`${MPCDN}/wasm`);
+    return {mod,fs,local};})().catch(e=>{visionP=null;throw e;});
+  return visionP;}
+async function modelPath(file,cdn){try{if((await fetch('./vendor/'+file,{method:'HEAD'})).ok)return './vendor/'+file;}catch(e){}return cdn;}
+let segP=null;
+function getSegmenter(){if(!segP)segP=(async()=>{const {mod,fs}=await vision();
+  return mod.ImageSegmenter.createFromOptions(fs,{baseOptions:{modelAssetPath:await modelPath('selfie_segmenter.tflite','https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite')},
+    runningMode:'IMAGE',outputConfidenceMasks:true,outputCategoryMask:false});})().catch(e=>{segP=null;throw e;});return segP;}
+async function computeMask(p){
+  const s=Math.min(1,1024/Math.max(p.img.width,p.img.height));
+  const c=document.createElement('canvas');c.width=Math.round(p.img.width*s);c.height=Math.round(p.img.height*s);
+  c.getContext('2d').drawImage(p.img,0,0,c.width,c.height);
+  const r=(await getSegmenter()).segment(c);
+  const m=r.confidenceMasks[0],arr=m.getAsFloat32Array().slice(),w=m.width,h=m.height;r.confidenceMasks.forEach(x=>x.close());
+  const cs=(arr[0]+arr[w-1]+arr[(h-1)*w]+arr[h*w-1])/4;if(cs>0.5)for(let i=0;i<arr.length;i++)arr[i]=1-arr[i];
+  p.mask={arr,w,h};}
+function composeBg(p){
+  if(!p.mask){p.bgImg=null;return;}
+  const {arr,w,h}=p.mask,t=p.th/100,f=Math.max(0.01,p.fe/100);
+  const mc=document.createElement('canvas');mc.width=w;mc.height=h;const mx=mc.getContext('2d'),id=mx.createImageData(w,h);
+  for(let i=0;i<arr.length;i++){let a=(arr[i]-(t-f/2))/f;a=a<0?0:a>1?1:a;a=a*a*(3-2*a);id.data[i*4+3]=a*255;}
+  mx.putImageData(id,0,0);
+  const W=p.img.width,H=p.img.height;
+  const fg=document.createElement('canvas');fg.width=W;fg.height=H;const fx=fg.getContext('2d');
+  fx.drawImage(p.img,0,0);fx.globalCompositeOperation='destination-in';fx.imageSmoothingQuality='high';fx.drawImage(mc,0,0,W,H);
+  const out=document.createElement('canvas');out.width=W;out.height=H;const ox=out.getContext('2d');
+  ox.fillStyle=p.bgColor;ox.fillRect(0,0,W,H);ox.drawImage(fg,0,0);p.bgImg=out;}
+async function applyBg(p){
+  if(!p.bgOn){update();return;}
+  try{if(!p.mask){if(p===P())$('bgStatus').innerHTML='<span class="spin"></span>Finding the person…';await new Promise(r=>setTimeout(r,30));await computeMask(p);}
+    composeBg(p);}
+  catch(e){console.error(e);p.bgOn=false;if(p===P())$('bgStatus').innerHTML='<span class="bad">Model could not load. Check connection or run fetch-model.sh.</span>';update();return;}
+  if(p===P())syncBg();update();}
+$('bgOn').onchange=e=>{const p=P();if(!p){e.target.checked=false;return;}p.bgOn=e.target.checked;syncBg();applyBg(p);};
+function setBgColor(c){const p=P();if(!p)return;p.bgColor=c;$('bgColor').value=c;
+  if(!p.bgOn){p.bgOn=true;syncBg();applyBg(p);}else{composeBg(p);syncBg();update();}}
+document.querySelectorAll('#sw button').forEach(b=>b.onclick=()=>setBgColor(b.dataset.c));
+$('bgColor').oninput=e=>setBgColor(e.target.value);
+let bgT=0;['th','fe'].forEach(k=>$(k).oninput=e=>{const p=P();$(k+'V').textContent=e.target.value;if(!p)return;p[k]=+e.target.value;
+  clearTimeout(bgT);bgT=setTimeout(()=>{if(p.bgOn){composeBg(p);update();}},60);});
+
+// ---------- face check (MediaPipe Face Landmarker, on-device) ----------
+let lmP=null;
+function getLandmarker(){if(!lmP)lmP=(async()=>{const {mod,fs}=await vision();
+  return mod.FaceLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:await modelPath('face_landmarker.task','https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task')},runningMode:'IMAGE',numFaces:1});
+  })().catch(e=>{lmP=null;throw e;});return lmP;}
+function detect(p){if(!p.faceP)p.faceP=(async()=>{
+  try{const s=Math.min(1,1280/Math.max(p.img.width,p.img.height));
+    const c=document.createElement('canvas');c.width=Math.round(p.img.width*s);c.height=Math.round(p.img.height*s);
+    c.getContext('2d').drawImage(p.img,0,0,c.width,c.height);
+    const r=(await getLandmarker()).detect(c);
+    if(!r.faceLandmarks||!r.faceLandmarks.length)p.face='none';
+    else{const L=r.faceLandmarks[0],W=p.img.width,H=p.img.height,pt=i=>({x:L[i].x*W,y:L[i].y*H}),avg=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
+      const top=pt(10),chin=pt(152);
+      // landmark 10 = upper forehead; crown ≈ 25% of chin→forehead distance above it
+      p.face={chin,crown:{x:chin.x+(top.x-chin.x)*1.25,y:chin.y+(top.y-chin.y)*1.25},eyeL:avg(pt(33),pt(133)),eyeR:avg(pt(362),pt(263))};}
+  }catch(e){console.error(e);p.face='err';p.faceP=null;}
+  if(p===P())update();})();return p.faceP;}
+function spec(){const v=$('preset').value.split(',')[2];if(SPECS[v])return SPECS[v];const h=ph();
+  return{name:`Custom ${fmt(pw())} × ${fmt(h)}`,head:[+(h*0.7).toFixed(1),+(h*0.8).toFixed(1)],src:'70–80% of photo height (ICAO rule of thumb)'};}
+function toEd(p,q){const cx=p.img.width/2,cy=p.img.height/2;let x=(q.x-cx)*p.zoom,y=(q.y-cy)*p.zoom;if(p.flip)x=-x;
+  const a=p.rot*Math.PI/180,c=Math.cos(a),s=Math.sin(a);return{x:ed.width/2+p.ox+x*c-y*s,y:ed.height/2+p.oy+x*s+y*c};}
+function faceGeom(p){const f=p.face,cr=toEd(p,f.crown),ch=toEd(p,f.chin),eL=toEd(p,f.eyeL),eR=toEd(p,f.eyeR);
+  return{cr,ch,eL,eR,em:{x:(eL.x+eR.x)/2,y:(eL.y+eR.y)/2}};}
+function renderCheck(p){const out=$('checkOut'),dot=$('fitDot');dot.className='dot';
+  if(!p){out.innerHTML='';return;}
+  if(!p.face){out.innerHTML='<p class="muted" style="margin-top:14px"><span class="spin"></span>Analysing face…</p>';return;}
+  if(p.face==='err'){out.innerHTML='<p class="bad" style="margin-top:14px">Face model could not load. Check your connection or run fetch-model.sh.</p>';return;}
+  if(p.face==='none'){dot.classList.add('bad');out.innerHTML='<div class="verdict bad">No face found. Use a clear, front-facing photo.</div>';return;}
+  const g=faceGeom(p),H=ed.height,W=ed.width,sp=spec(),mm=H/ph(),it=[];
+  const head=Math.hypot(g.ch.x-g.cr.x,g.ch.y-g.cr.y)/mm;
+  it.push({ok:head>=sp.head[0]&&head<=sp.head[1],t:'Head height',n:`needs ${rng(sp.head)}`,v:fmt(head)});
+  if(sp.eye){const e=(H-g.em.y)/mm;it.push({ok:e>=sp.eye[0]&&e<=sp.eye[1],t:'Eye height from bottom',n:`needs ${rng(sp.eye)}`,v:fmt(e)});}
+  if(sp.width){const fw=Math.hypot(g.eR.x-g.eL.x,g.eR.y-g.eL.y)/mm*2.3;it.push({ok:fw>=sp.width[0]&&fw<=sp.width[1],t:'Head width (approx.)',n:`needs ${rng(sp.width)}`,v:fmt(fw)});}
+  const off=(g.em.x-W/2)/mm;it.push({ok:Math.abs(off)<=1.5,t:'Centred',n:'within '+fmt(1.5),v:fmt(Math.abs(off))+' off'});
+  let t=Math.atan2(g.eR.y-g.eL.y,g.eR.x-g.eL.x)*180/Math.PI;if(t>90)t-=180;if(t<-90)t+=180;
+  it.push({ok:Math.abs(t)<=2,t:'Head level',n:'within 2°',v:Math.abs(t).toFixed(1)+'°'});
+  it.push({ok:g.cr.y>=0&&g.ch.y<=H,t:'Whole head in frame',n:'crown to chin visible',v:''});
+  const all=it.every(x=>x.ok);dot.classList.add(all?'ok':'bad');
+  out.innerHTML=`<div class="verdict ${all?'ok':'bad'}">${all?'✓ Meets '+sp.name+' rules':'✕ '+it.filter(x=>!x.ok).length+' issue(s). Try Auto-fit.'}</div>
+   <ul class="checks">${it.map(x=>`<li class="${x.ok?'ok':'bad'}"><span class="ic">${x.ok?'✓':'✕'}</span><span>${x.t}<small>${x.n}</small></span><span class="v">${x.v}</span></li>`).join('')}</ul>
+   <p class="src">Rules: ${sp.src}. Top of head is estimated from the face; thick hair can shift it slightly.</p>`;}
+$('autoFit').onclick=async()=>{const p=P();if(!p)return;const b=$('autoFit');b.classList.add('busy');await detect(p);b.classList.remove('busy');
+  const f=p.face;if(!f||typeof f==='string'){update();return;}
+  const sp=spec(),mm=ed.height/ph();
+  const ang=Math.atan2(f.eyeR.y-f.eyeL.y,f.eyeR.x-f.eyeL.x)*180/Math.PI;p.rot=p.flip?ang:-ang;
+  p.zoom=((sp.head[0]+sp.head[1])/2*mm)/Math.hypot(f.chin.x-f.crown.x,f.chin.y-f.crown.y);
+  p.ox=p.oy=0;const g=faceGeom(p);p.ox=ed.width/2-g.em.x;
+  p.oy=sp.eye?(ed.height-(sp.eye[0]+sp.eye[1])/2*mm)-g.em.y:ed.height*0.1-g.cr.y;update();};
+
+// ---------- rendering ----------
+function drawPhoto(ctx,w,h,p){ctx.fillStyle=p&&p.bgOn?p.bgColor:'#fff';ctx.fillRect(0,0,w,h);if(!p)return;
+  const src=p.bgOn&&p.bgImg?p.bgImg:p.img,k=w/ed.width;
+  ctx.save();ctx.translate(w/2+p.ox*k,h/2+p.oy*k);ctx.rotate(p.rot*Math.PI/180);
+  const s=p.zoom*k;ctx.scale(p.flip?-s:s,s);ctx.imageSmoothingQuality='high';ctx.drawImage(src,-p.img.width/2,-p.img.height/2);ctx.restore();}
+function adjust(c,a){
+  const nr=a.nr/100,sh=a.sh/100;
+  if(!a.bri&&!a.con&&!a.sat&&!a.war&&!a.sha&&!a.hi&&!nr&&!sh&&!a.gray)return;
+  const ctx=c.getContext('2d'),W=c.width,H=c.height;let d=ctx.getImageData(0,0,W,H);
+  const sc=Math.max(1,W/360);
+  if(nr>0)d=blend(d,boxBlur(d,W,H,Math.max(1,Math.round(nr*3*sc))),nr*0.85);
+  if(sh>0){const b=boxBlur(d,W,H,Math.max(1,Math.round(sc))),p=d.data,q=b.data;for(let i=0;i<p.length;i+=4)for(let j=0;j<3;j++)p[i+j]+=(p[i+j]-q[i+j])*sh*1.5;}
+  const br=a.bri*1.28,cv=a.con*2.55,cf=(259*(cv+255))/(255*(259-cv)),sa=1+a.sat/100,wa=a.war*0.3,sl=a.sha/100,hl=a.hi/100,p=d.data;
+  // tone LUT: shadow lift brightens darks; highlight recovery compresses bright tones but keeps pure white white
+  const lut=new Float32Array(256);for(let v=0;v<256;v++){const x=v/255;let y=x+sl*2*x*(1-x)*(1-x);
+    const t=Math.max(0,(x-0.5)/0.5);y-=hl*0.6*t*t*(1-t);lut[v]=y*255;}
+  const useL=sl||hl;
+  for(let i=0;i<p.length;i+=4){let r=p[i],g=p[i+1],b=p[i+2];
+    if(useL){r=lut[Math.max(0,Math.min(255,r|0))];g=lut[Math.max(0,Math.min(255,g|0))];b=lut[Math.max(0,Math.min(255,b|0))];}
+    r+=br;g+=br;b+=br;r=cf*(r-128)+128;g=cf*(g-128)+128;b=cf*(b-128)+128;
+    const l=0.299*r+0.587*g+0.114*b;
+    if(a.gray){r=g=b=l}else{r=l+(r-l)*sa;g=l+(g-l)*sa;b=l+(b-l)*sa;r+=wa;b-=wa;}
+    p[i]=r;p[i+1]=g;p[i+2]=b;}
+  ctx.putImageData(d,0,0);}
+function boxBlur(src,W,H,r){const a=new Float32Array(src.data),t=new Float32Array(a.length),n=2*r+1;
+  for(let pass=0;pass<2;pass++){
+    for(let y=0;y<H;y++){let s0=0,s1=0,s2=0;const row=y*W;
+      for(let dx=-r;dx<=r;dx++){const o=(row+Math.min(W-1,Math.max(0,dx)))*4;s0+=a[o];s1+=a[o+1];s2+=a[o+2];}
+      for(let x=0;x<W;x++){const o=(row+x)*4;t[o]=s0/n;t[o+1]=s1/n;t[o+2]=s2/n;
+        const ad=(row+Math.min(W-1,x+r+1))*4,rm=(row+Math.max(0,x-r))*4;s0+=a[ad]-a[rm];s1+=a[ad+1]-a[rm+1];s2+=a[ad+2]-a[rm+2];}}
+    for(let x=0;x<W;x++){let s0=0,s1=0,s2=0;
+      for(let dy=-r;dy<=r;dy++){const o=(Math.min(H-1,Math.max(0,dy))*W+x)*4;s0+=t[o];s1+=t[o+1];s2+=t[o+2];}
+      for(let y=0;y<H;y++){const o=(y*W+x)*4;a[o]=s0/n;a[o+1]=s1/n;a[o+2]=s2/n;
+        const ad=(Math.min(H-1,y+r+1)*W+x)*4,rm=(Math.max(0,y-r)*W+x)*4;s0+=t[ad]-t[rm];s1+=t[ad+1]-t[rm+1];s2+=t[ad+2]-t[rm+2];}}}
+  const out=new ImageData(W,H);for(let i=0;i<a.length;i++)out.data[i]=i%4===3?255:a[i];return out;}
+function blend(a,b,t){const p=a.data,q=b.data;for(let i=0;i<p.length;i+=4)for(let j=0;j<3;j++){const w=t*Math.max(0,1-Math.abs(p[i+j]-q[i+j])/60);p[i+j]=p[i+j]*(1-w)+q[i+j]*w;}return a;}
+
+let raf=0,slowT=0;
+function update(){cancelAnimationFrame(raf);raf=requestAnimationFrame(draw);
+  clearTimeout(slowT);slowT=setTimeout(()=>{renderSheet();renderList();refreshPresetThumbs();},300);}
+function draw(){const p=P(),W=ed.width,H=ed.height,u=W/360;
+  drawPhoto(ex,W,H,p);if(p&&!comparing)adjust(ed,p.adj);
+  if(p&&showGuides&&!comparing){ex.save();ex.lineWidth=1.2*u;ex.strokeStyle='rgba(99,102,241,.75)';ex.setLineDash([5*u,5*u]);
+    ex.beginPath();ex.ellipse(W/2,H*0.45,W*0.3,H*0.3,0,0,7);ex.stroke();
+    ex.beginPath();ex.moveTo(W/2,0);ex.lineTo(W/2,H);ex.stroke();ex.restore();
+    if(p.face&&typeof p.face==='object'){const g=faceGeom(p);ex.save();ex.lineWidth=1.6*u;ex.font=`${11*u}px system-ui`;ex.strokeStyle=ex.fillStyle='#16a34a';
+      [[g.cr.y,'crown'],[g.ch.y,'chin']].forEach(([y,t])=>{ex.beginPath();ex.moveTo(W*0.18,y);ex.lineTo(W*0.82,y);ex.stroke();ex.fillText(t,W*0.83,y+4*u);});
+      ex.strokeStyle='#f59e0b';ex.beginPath();ex.moveTo(g.eL.x,g.eL.y);ex.lineTo(g.eR.x,g.eR.y);ex.stroke();ex.restore();}}
+  if(comparing){ex.fillStyle='rgba(0,0,0,.6)';ex.fillRect(8*u,8*u,78*u,22*u);ex.fillStyle='#fff';ex.font=`600 ${11*u}px system-ui`;ex.fillText('ORIGINAL',16*u,23*u);}
+  $('readout').textContent=p?`${Math.round(p.zoom/p.fitZ*100)}% · ${(+p.rot).toFixed(1)}°`:'';
+  $('tFlip').classList.toggle('on',!!p&&p.flip);
+  renderCheck(p);markPreset();}
+
+// ---------- mouse / touch / keys ----------
+let drag=null;const pts=new Map();
+const pinch=()=>{if(pts.size<2)return 0;const [a,b]=[...pts.values()];return Math.hypot(a[0]-b[0],a[1]-b[1]);};
+const edScale=()=>ed.width/ed.getBoundingClientRect().width;
+function zoomAt(p,f,mx,my){const cx=ed.width/2,cy=ed.height/2;p.ox=(mx-cx)-((mx-cx)-p.ox)*f;p.oy=(my-cy)-((my-cy)-p.oy)*f;p.zoom*=f;}
+ed.onpointerdown=e=>{if(!P())return;ed.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);drag={x:e.clientX,y:e.clientY,d:pinch()};};
+ed.onpointermove=e=>{if(!drag||!P())return;const p=P(),sc=edScale();pts.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pts.size===2){const d=pinch();if(drag.d)p.zoom*=d/drag.d;drag.d=d;}
+  else{p.ox+=(e.clientX-drag.x)*sc;p.oy+=(e.clientY-drag.y)*sc;}
+  drag.x=e.clientX;drag.y=e.clientY;update();};
+ed.onpointerup=ed.onpointercancel=e=>{pts.delete(e.pointerId);if(!pts.size)drag=null;};
+ed.onwheel=e=>{const p=P();if(!p)return;e.preventDefault();
+  if(e.shiftKey){const d=(e.deltaY||e.deltaX)>0?0.5:-0.5;p.rot=Math.max(-45,Math.min(45,+(p.rot+d).toFixed(1)));}
+  else{const r=ed.getBoundingClientRect(),sc=edScale();zoomAt(p,e.deltaY<0?1.06:1/1.06,(e.clientX-r.left)*sc,(e.clientY-r.top)*sc);}
+  update();};
+ed.ondblclick=()=>{if(P()){fitP(P());update();}};
+document.addEventListener('keydown',e=>{const p=P();if(!p)return;const tg=e.target;if(tg.tagName==='SELECT'||(tg.tagName==='INPUT'&&tg.type!=='checkbox'&&tg.type!=='range'))return;
+  const s=e.shiftKey?10:2,m={ArrowLeft:[-s,0],ArrowRight:[s,0],ArrowUp:[0,-s],ArrowDown:[0,s]}[e.key];
+  if(m){e.preventDefault();p.ox+=m[0];p.oy+=m[1];}
+  else if(e.key==='[')p.rot=Math.max(-45,p.rot-0.5);else if(e.key===']')p.rot=Math.min(45,p.rot+0.5);
+  else if(e.key==='+'||e.key==='=')zoomAt(p,1.04,ed.width/2,ed.height/2);else if(e.key==='-')zoomAt(p,1/1.04,ed.width/2,ed.height/2);
+  else return;update();});
+$('tFit').onclick=()=>{if(P()){fitP(P());update();}};
+// Centre: keep zoom & rotation. If a face is found, centre the face horizontally; otherwise centre the image.
+$('tCenter').onclick=()=>{const p=P();if(!p)return;
+  if(p.face&&typeof p.face==='object'){const g=faceGeom(p);p.ox+=ed.width/2-g.em.x;}
+  else{p.ox=0;p.oy=0;}update();};
+const rotBy=d=>{const p=P();if(!p)return;p.rot=Math.max(-45,Math.min(45,+(p.rot+d).toFixed(1)));update();};
+$('tRotL').onclick=e=>rotBy(e.shiftKey?-5:-0.5);
+$('tRotR').onclick=e=>rotBy(e.shiftKey?5:0.5);
+$('readout').title='Click to reset rotation';$('readout').style.cursor='pointer';
+$('readout').onclick=()=>{const p=P();if(p){p.rot=0;update();}};
+$('tFlip').onclick=()=>{if(P()){P().flip=!P().flip;update();}};
+$('tGuides').onclick=()=>{showGuides=!showGuides;$('tGuides').classList.toggle('on',showGuides);update();};
+const cmp=v=>()=>{if(comparing!==v){comparing=v;$('tCompare').classList.toggle('on',v);update();}};
+$('tCompare').onpointerdown=cmp(true);$('tCompare').onpointerup=$('tCompare').onpointerleave=cmp(false);
+
+// ---------- sheet ----------
+function fit(){const g=mmv('gap'),m=mmv('margin');
+  return{C:Math.max(1,Math.floor((210-10+g)/(pw()+g))),R:Math.max(1,Math.floor((297-m-5+g)/(ph()+g)))};}
+function splitEven(){const {R}=fit(),n=photos.length;if(!n)return;const b=Math.floor(R/n),x=R%n;photos.forEach((p,i)=>p.rows=Math.max(1,b+(i<x?1:0)));}
+let cache=[];
+function renderSheet(){
+  const {R,C}=fit(),w=Math.round(pw()*MM),h=Math.round(ph()*MM);
+  cache=photos.map(p=>{const c=document.createElement('canvas');c.width=w;c.height=h;drawPhoto(c.getContext('2d'),w,h,p);adjust(c,p.adj);return c;});
+  const rowsOf=[];photos.forEach((p,i)=>{for(let k=0;k<p.rows;k++)rowsOf.push(i);});
+  const used=Math.min(rowsOf.length,R);
+  sx.fillStyle='#fff';sx.fillRect(0,0,A4W,A4H);
+  const g=mmv('gap')*MM,m=mmv('margin')*MM,x0=Math.round((A4W-(C*w+(C-1)*g))/2),y0=Math.round(m);
+  const n=photos.length?used:R;
+  for(let r=0;r<n;r++)for(let c=0;c<C;c++){const x=Math.round(x0+c*(w+g)),y=Math.round(y0+r*(h+g));
+    if(photos.length)sx.drawImage(cache[rowsOf[r]],x,y);else{sx.fillStyle='#eef0f4';sx.fillRect(x,y,w,h);}
+    if($('border').checked){sx.strokeStyle='#9aa0a6';sx.lineWidth=2;sx.strokeRect(x+1,y+1,w-2,h-2);}
+    if($('cut').checked){sx.strokeStyle='#000';sx.lineWidth=2;const L=4*MM;
+      [[x,y],[x+w,y],[x,y+h],[x+w,y+h]].forEach(([px,py])=>{sx.beginPath();sx.moveTo(px-L/2,py);sx.lineTo(px+L/2,py);sx.moveTo(px,py-L/2);sx.lineTo(px,py+L/2);sx.stroke();});}}
+  $('summary').textContent=photos.length?`${used*C} photos · ${used}/${R} rows · ${C} per row`:`Fits ${R*C} (${R} × ${C})`;
+  $('sheetWarn').textContent=rowsOf.length>R?`${rowsOf.length-R} row(s) don't fit. Reduce rows in Layout settings.`:'';}
+const relayout=()=>{sizeEditor();photos.forEach(fitP);update();};
+$('preset').onchange=e=>{const v=e.target.value;$('customRow').hidden=v!=='custom';
+  if(v!=='custom'){const [a,b]=v.split(',');setmm('pw',+a);setmm('ph',+b);}relayout();};
+['pw','ph'].forEach(k=>$(k).oninput=relayout);
+['gap','margin','border','cut'].forEach(k=>$(k).oninput=()=>{renderSheet();});
+$('full').onclick=()=>{const p=P();if(!p)return;const {R}=fit();p.rows=Math.max(1,R-photos.reduce((s,q)=>s+(q===p?0:q.rows),0));renderList();renderSheet();};
+$('split').onclick=()=>{splitEven();renderList();renderSheet();};
+
+// ---------- export ----------
+function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
+const jpegBlob=c=>new Promise(r=>c.toBlob(r,'image/jpeg',0.95));
+async function setJpegDpi(blob){const b=new Uint8Array(await blob.arrayBuffer());
+  if(b[6]===0x4A&&b[7]===0x46){b[13]=1;b[14]=DPI>>8;b[15]=DPI&255;b[16]=DPI>>8;b[17]=DPI&255;}return new Blob([b],{type:'image/jpeg'});}
+$('jpg').onclick=async()=>{renderSheet();dl(await setJpegDpi(await jpegBlob(sheet)),'passport-sheet-A4.jpg');};
+$('single').onclick=async()=>{renderSheet();if(cache[cur])dl(await setJpegDpi(await jpegBlob(cache[cur])),'passport-photo.jpg');};
+$('pdf').onclick=async()=>{renderSheet();const jpg=new Uint8Array(await (await jpegBlob(sheet)).arrayBuffer());dl(makePdf(jpg,A4W,A4H),'passport-sheet-A4.pdf');};
+function makePdf(jpg,w,h){const enc=new TextEncoder(),parts=[],offs=[];let len=0;
+  const push=x=>{const u=typeof x==='string'?enc.encode(x):x;parts.push(u);len+=u.length;};
+  const PW=595.28,PH=841.89,content=`q ${PW} 0 0 ${PH} 0 0 cm /Im0 Do Q`;push('%PDF-1.4\n');
+  const obj=(n,s)=>{offs[n]=len;push(`${n} 0 obj\n${s}\nendobj\n`);};
+  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,'<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+  obj(3,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`);
+  offs[4]=len;push(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`);push(jpg);push('\nendstream\nendobj\n');
+  obj(5,`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
+  const x=len;let t='xref\n0 6\n0000000000 65535 f \n';for(let i=1;i<=5;i++)t+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
+  push(t+`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${x}\n%%EOF`);return new Blob(parts,{type:'application/pdf'});}
+$('print').onclick=()=>{renderSheet();const url=sheet.toDataURL('image/jpeg',0.95),w=window.open('','_blank');
+  w.document.write(`<html><head><title>Print</title><style>@page{size:A4;margin:0}html,body{margin:0}img{width:210mm;height:297mm;display:block}</style></head><body><img src="${url}" onload="setTimeout(()=>print(),200)"></body></html>`);w.document.close();};
+
+sizeEditor();syncAdj();syncBg();update();
+</script>
+</body>
+</html>
